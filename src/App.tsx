@@ -1,38 +1,117 @@
-import { useState } from 'react'
-import UpdateElectron from '@/components/update'
-import logoVite from './assets/logo-vite.svg'
-import logoElectron from './assets/logo-electron.svg'
-import './App.css'
+import React, { useState } from "react";
+import { OverlayLayout } from "./components/templates/OverlayLayout";
+import { SidebarNav } from "./components/organisms/Nav/SidebarNav";
+import { VirtualClipList } from "./components/organisms/List/VirtualClipList";
+import { CommandHeader } from "./components/organisms/Header/CommandHeader";
+import { ImageLightbox } from "./components/organisms/Modal/ImageLightbox";
+import type { Clip, Folder } from "@/types";
 
-function App() {
-  const [count, setCount] = useState(0)
+const mockFolders: Folder[] = [
+  { id: "all", name: "Tous", count: 24 },
+  { id: "work", name: "Work", count: 8, icon: "💼" },
+  { id: "ideas", name: "Ideas", count: 3, icon: "💡" },
+];
+
+const mockClips: Clip[] = [
+  {
+    id: "1",
+    content: "console.log('Hello World');",
+    type: "code",
+    sourceApp: "VSCode",
+    timestamp: Date.now() - 10000,
+    isPinned: false,
+    tags: ["snippet"]
+  },
+  {
+    id: "2",
+    content: "https://www.example.com",
+    type: "text",
+    sourceApp: "Chrome",
+    timestamp: Date.now() - 40000,
+    isPinned: true,
+    tags: ["link"]
+  },
+  {
+    id: "3",
+    content: "",
+    type: "image",
+    sourceApp: "Photos",
+    timestamp: Date.now() - 120000,
+    isPinned: false,
+    tags: ["image"]
+  }
+];
+
+export default function App() {
+  // States for demo
+  const [activeFolderId, setActiveFolderId] = useState("all");
+  const [selectedClipId, setSelectedClipId] = useState<string | null>(null);
+  const [searchValue, setSearchValue] = useState("");
+  const [imageLightbox, setImageLightbox] = useState<{ open: boolean; src: string }>({ open: false, src: "" });
+
+  // Mock filter by folder (demo only)
+  const filteredClips = mockClips.filter(
+    c =>
+      activeFolderId === "all" ||
+      (activeFolderId === "work" && c.tags.includes("snippet")) ||
+      (activeFolderId === "ideas" && c.tags.includes("link"))
+  );
+
+  // Fake handlers
+  const handleCopy = (id: string) => alert("Copy: " + id);
+  const handlePin = (id: string) => alert("Pin: " + id);
+  const handleDelete = (id: string) => alert("Delete: " + id);
+
+  // Prepare for organism expected props
+  const clipItems = filteredClips.map(clip => ({
+    ...clip,
+    timestamp: new Date(clip.timestamp).toLocaleTimeString(),
+    onCopy: () => handleCopy(clip.id),
+    onPin: () => handlePin(clip.id),
+    onDelete: () => handleDelete(clip.id),
+}));
+
   return (
-    <div className='App'>
-      <div className='logo-box'>
-        <a href='https://github.com/electron-vite/electron-vite-react' target='_blank'>
-          <img src={logoVite} className='logo vite' alt='Electron + Vite logo' />
-          <img src={logoElectron} className='logo electron' alt='Electron + Vite logo' />
-        </a>
-      </div>
-      <h1>Electron + Vite + React</h1>
-      <div className='card'>
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className='read-the-docs'>
-        Click on the Electron + Vite logo to learn more
-      </p>
-      <div className='flex-center'>
-        Place static files into the<code>/public</code> folder <img style={{ width: '5em' }} src='./node.svg' alt='Node logo' />
-      </div>
-
-      <UpdateElectron />
-    </div>
-  )
+    <OverlayLayout
+      sidebar={
+        <SidebarNav
+          folders={mockFolders}
+          activeFolderId={activeFolderId}
+          onFolderSelect={setActiveFolderId}
+          onSettingsClick={() => alert("Settings")}
+        />
+      }
+      clipList={
+        <VirtualClipList
+          clips={clipItems}
+          onSelect={id => setSelectedClipId(id)}
+        />
+      }
+      commandBar={
+        <CommandHeader
+          filters={
+            activeFolderId !== "all"
+              ? [
+                  {
+                    label: mockFolders.find(f => f.id === activeFolderId)?.name || "",
+                    type: "text" as "text"
+                  }
+                ]
+              : []
+          }
+          searchValue={searchValue}
+          onSearchChange={setSearchValue}
+          mode="SEARCH"
+          isLoading={false}
+        />
+      }
+      modals={
+        <ImageLightbox
+          isOpen={imageLightbox.open}
+          imageSrc={imageLightbox.src}
+          onClose={() => setImageLightbox({ open: false, src: "" })}
+        />
+      }
+    />
+  );
 }
-
-export default App
